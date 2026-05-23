@@ -108,7 +108,7 @@ green() { echo -e "${GREEN}$1${NC}"; }
 dim()   { echo -e "${DIM}$1${NC}"; }
 
 # ---- 终端宽度 ----
-H='─'
+H='-'
 term_cols() {
     local cols
     cols=$(tput cols 2>/dev/null || echo 80)
@@ -157,7 +157,7 @@ print_domains_cols() {
     local indent="${1:-4}"
     local -n _list=$2
     local count="${#_list[@]}"
-    [[ $count -eq 0 ]] && { echo "$(printf '%*s' "$indent" '')${DIM}（无白名单或配置缺失）${NC}"; return; }
+    [[ $count -eq 0 ]] && { echo -e "$(printf '%*s' "$indent" '')${DIM}（无白名单或配置缺失）${NC}"; return; }
 
     local cols term_w col_w
     term_w=$(term_cols)
@@ -178,7 +178,7 @@ print_domains_cols() {
             local num; num=$(printf "%2d" $((j + 1)))
             line+="${DIM}${num}${NC} ${_list[$j]}$(printf '%*s' $((col_w - ${#_list[$j]} - 4)) '')"
         done
-        echo "$(printf '%*s' "$indent" '')$line"
+        echo -e "$(printf '%*s' "$indent" '')$line"
         i=$((i + cols))
     done
 }
@@ -436,7 +436,7 @@ do_backup() {
         if [[ -f "$src" ]]; then
             local safe_name; safe_name=$(echo "$ico_rel" | tr '/' '_')
             cp -a "$src" "$BACKUP_DIR/$safe_name.$TIMESTAMP"
-            ((ico_count++))
+            ((ico_count++)) || true
         fi
     done
     if [[ $ico_count -gt 0 ]]; then
@@ -460,7 +460,7 @@ do_backup() {
     local old_list
     old_list=$(shopt -s nullglob; ls -t "$BACKUP_DIR"/manifest.json.* 2>/dev/null || true)
     for old in $old_list; do
-        ((kept++))
+        ((kept++)) || true
         if [[ $kept -gt 10 ]]; then
             local old_settings="${old/manifest.json/lark_settings}"
             local old_icon="${old/manifest.json/icon_ico}"
@@ -684,7 +684,7 @@ do_apply() {
     print_domains_cols 4 all_domains
 
     echo ""
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     green "  ✅ HTone 配置已应用！"
     warn "  请重启飞书客户端以使配置生效"
     if $IS_PIPED; then
@@ -692,7 +692,7 @@ do_apply() {
     else
         echo "  恢复命令: sudo \"$SCRIPT_PATH\" restore"
     fi
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     echo ""
 }
 
@@ -776,7 +776,7 @@ do_restore() {
             cp -a "$src" "$dst"
             chmod 644 "$dst" 2>/dev/null || true
             green "  ✓ 图标已恢复: $ico_rel"
-            ((ico_ok++))
+            ((ico_ok++)) || true
         fi
     done
     if [[ $ico_ok -eq 0 ]]; then
@@ -792,9 +792,9 @@ do_restore() {
     fi
 
     echo ""
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     green "  ✅ 配置已恢复！请重启飞书客户端"
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     echo ""
 }
 
@@ -883,7 +883,7 @@ do_status() {
                 local num; num=$(printf "%2d" $((j + 1)))
                 line+="${DIM}${num}${NC} ${all_domains[$j]}$(printf '%*s' $((col_w - ${#all_domains[$j]} - 4)) '')"
             done
-            echo "  $line"
+            echo -e "  $line"
             i=$((i + cols))
         done
     else
@@ -922,13 +922,13 @@ do_status() {
     echo ""
 
     # ── 底部状态 ──
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     if [[ "$(jq -r '.channel // ""' "$MANIFEST")" == "htone" ]]; then
         green "  ✅ 当前为 HTone 配置模式"
     else
         echo -e "  ${YELLOW}⚠️  当前为原始飞书模式（channel=$(jq -r '.channel' "$MANIFEST")）${NC}"
     fi
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     echo ""
 }
 
@@ -937,14 +937,14 @@ do_status() {
 # ==============================================================================
 do_cleanup() {
     echo ""
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     echo -e "  ${YELLOW}🧹 卸载清理${NC}"
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     echo ""
     warn "此操作将："
     echo "    • 从备份恢复原始配置（manifest.json / lark_settings / 图标）"
-    echo "    • ${RED}删除${NC}备份目录（${BACKUP_DIR}）"
-    echo "    • ${RED}删除${NC}脚本生成的图标目录（app/assets/image/）"
+    echo -e "    • ${RED}删除${NC}备份目录（${BACKUP_DIR}）"
+    echo -e "    • ${RED}删除${NC}脚本生成的图标目录（app/assets/image/）"
     echo "    • 可选移除系统桌面快捷方式（${DESKTOP_FILE}）"
     echo ""
     echo -e "  ${RED}该操作不可撤销！${NC}"
@@ -1003,7 +1003,7 @@ do_cleanup() {
                 cp -a "$src" "$dst"
                 chmod 644 "$dst" 2>/dev/null || true
                 green "  ✓ 图标已恢复: $ico_rel"
-                ((ico_ok++))
+                ((ico_ok++)) || true
             fi
         done
         if [[ $ico_ok -eq 0 ]]; then
@@ -1040,7 +1040,7 @@ do_cleanup() {
     if [[ -f "$INSTALL_DIR/app/assets/image/app_icon.png" ]]; then
         rm -f "$INSTALL_DIR/app/assets/image/app_icon.png"
         green "  ✓ 已删除: app/assets/image/app_icon.png"
-        ((removed_any++))
+        ((removed_any++)) || true
     fi
 
     # 删除空的 app 子目录（从最深到浅）
@@ -1053,7 +1053,7 @@ do_cleanup() {
         if [[ -d "$d" ]]; then
             rmdir "$d" 2>/dev/null && {
                 green "  ✓ 已删除空目录: ${d#$INSTALL_DIR/}"
-                ((removed_any++))
+                ((removed_any++)) || true
             } || true
         fi
     done
@@ -1090,7 +1090,7 @@ do_cleanup() {
         echo ""
     fi
 
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     green "  ✅ 卸载清理完成！"
     echo ""
     info "如果你要彻底卸载飞书应用："
@@ -1099,7 +1099,7 @@ do_cleanup() {
     elif [[ -f /usr/share/applications/bytedance-feishu.desktop ]]; then
         echo "    系统安装包管理器卸载（dpkg/rpm）"
     fi
-    echo "$(hr '═')"
+    echo "$(hr '=')"
     echo ""
 }
 

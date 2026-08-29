@@ -1,136 +1,135 @@
-# Feishu2HTone — Linux 飞书华通配置适配工具
+# Feishu2HTone — 飞书 Linux → 华通(HTone) 定制工具
 
-将 Linux 版飞书（Feishu）的配置文件适配为**华通（HTone）**，包括 manifest、域名白名单、应用图标与桌面快捷方式。
+将 Linux 版飞书（Feishu）客户端**自动下载、安装并华通化**（HTone 白标定制）的一体化工具：
+自动检测设备架构与包环境 → 下载对应版本 → 安装 → 完成华通化定制（manifest、域名白名单、桌面快捷方式、应用图标），支持一键更新与随时恢复。
 
-## 项目结构
+## 特性
 
-```
-├── Feishu2htone.sh       # Shell 版脚本（推荐，支持本地 & 网络运行）
-├── Icon/                 # 华通图标资源
-│   ├── app_icon.png      # 应用图标
-│   ├── tray.png          # 托盘图标
-│   └── tray_notice.png   # 托盘通知图标
-└── README.md
-```
+- 自动检测设备 CPU 架构（x86_64 / arm64 / mips64el）与包管理器（deb / rpm）
+- 自动查询飞书官方最新版本并增量下载（md5 校验、断点续传、停滞检测、备用源降级）
+- 已安装且已是最新版本时自动跳过，不做多余替换操作
+- 华通化定制：manifest.json、lark_settings 域名白名单、桌面快捷方式、应用图标（含窗口/托盘 logo）
+- 升级后自动重新华通化（`update` 与 `deploy` 均支持）
+- 每次定制前自动备份（保留 10 份），支持 restore / cleanup
+- 支持网络安装（一条命令完成）
 
-## 功能概述
+## 网络安装（推荐）
 
-| 命令 | 说明 |
-|------|------|
-| `apply` | 应用 HTone 配置（**默认操作**） |
-| `backup` | 仅备份当前配置，不修改任何文件 |
-| `restore` | 从备份恢复原始飞书配置 |
-| `cleanup` | 卸载清理（恢复配置 + 删除备份 + 清理残留） |
-| `status` | 查看当前配置状态 |
-
-## 使用方式
-
-> **注意**：需要 `root` 权限（`sudo`），安装目录默认位于 `/opt/bytedance/feishu/`。
-
-### 🌐 网络运行（推荐，无需下载）
-
-一行命令即可运行，脚本和图标资源自动从服务器获取：
+仓库托管在 cnb.cool，一条命令克隆并执行：
 
 ```bash
-# 应用 HTone 配置
-curl -fsSL https://mmt.atour.life/script/Feishu2htone.sh | sudo bash -s -- apply
-
-# 查看当前状态
-curl -fsSL https://mmt.atour.life/script/Feishu2htone.sh | sudo bash -s -- status
-
-# 恢复原始配置
-curl -fsSL https://mmt.atour.life/script/Feishu2htone.sh | sudo bash -s -- restore
-
-# 完整卸载清理
-curl -fsSL https://mmt.atour.life/script/Feishu2htone.sh | sudo bash -s -- cleanup
+git clone --depth 1 https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/feishu2htone \
+  && sudo bash /tmp/feishu2htone/feishu2htone.sh deploy
 ```
 
-> 网络运行时，HTone 图标会自动从服务器下载。如果下载失败，图标替换步骤会被跳过，不影响核心配置修改。
+说明：
 
-### 💻 本地运行
+- 网络模式下脚本会自动从仓库获取华通图标资源（`Icon/`），无需手动准备
+- 脚本同样兼容 `curl ... | sudo bash -s -- deploy` 管道执行
+  （cnb.cool 的 raw 文件需登录才能匿名访问；如需管道方式，可将脚本托管到支持匿名 raw 的站点，
+  例如你的服务器或 GitHub：`curl -fsSL <脚本URL> | sudo bash -s -- deploy`）
 
-先将项目克隆或下载到本地，再从本地执行：
+## 本地使用
 
 ```bash
-# 克隆项目
-git clone https://github.com/your-repo/Feishu2htone.git
-cd Feishu2htone
+# 下载项目
+git clone https://cnb.cool/yanzhiming/hotel/Lark2Htone.git
+cd Lark2Htone
 
-# 应用 HTone 配置
-sudo ./Feishu2htone.sh apply
+# 一键全流程（需 root）：自动检测本机架构/包管理器 → 下载对应版本 → 安装 → 华通化
+sudo ./feishu2htone.sh deploy
 
-# 查看当前状态
-sudo ./Feishu2htone.sh status
+# 检查并更新到最新版本（升级后自动重新华通化）
+sudo ./feishu2htone.sh update
 
-# 恢复原始配置
-sudo ./Feishu2htone.sh restore
-
-# 完整卸载清理
-sudo ./Feishu2htone.sh cleanup
+# 其他命令
+./feishu2htone.sh status            # 查看华通化状态
+./feishu2htone.sh latest            # 查询各平台最新版本
+./feishu2htone.sh download x64 deb  # 下载指定平台安装包
+sudo ./feishu2htone.sh restore      # 恢复原始飞书配置
 ```
 
-> 本地运行时，脚本会自动使用项目内的 `Icon/` 目录中的图标文件。
+## 命令一览
 
-## 配置修改内容
-
-`apply` 命令会对以下文件进行修改：
-
-### 1. `manifest.json`
-
-| 字段 | 原值 | 新值 |
+| 命令 | 说明 | 权限 |
 |------|------|------|
-| `channel` | `feishu` | `htone` |
-| `appIdName` | `Feishu` | `Feishu-htone` |
-| `isKA` | `false` | `true` |
-| `userDataPath` | `LarkShell` | `LarkShell-ka-htone` |
-| `oldDataDirectory` | `Lark` | `Lark-ka-htone` |
-| `geo` | — | `cn`（新增） |
+| `deploy [过滤]` | 一体化：自动检测 → 下载 → 安装 → 华通化；已安装且已最新则跳过 | root |
+| `update` | 检查并更新到最新版本（升级后自动重新华通化） | root |
+| `latest` | 查询各平台最新版本号与 md5 | 无需 |
+| `download [过滤]` | 下载安装包到 `packages/`（增量跳过 + md5 校验） | 无需 |
+| `install <pkg...>` | 安装本地 .deb / .rpm | root |
+| `apply` | 华通化定制已安装客户端 | root |
+| `status` | 显示各项华通化状态（✓/✗） | 无需 |
+| `backup` | 仅备份当前配置 | root |
+| `restore` | 从最近备份恢复原始飞书配置 | root |
+| `cleanup` | 恢复 + 删除全部备份 | root |
 
-### 2. `lark_settings`
+平台过滤关键字：`all` / `x64` / `arm64` / `mips64el` / `deb` / `rpm`，
+多个条件取**交集**（如 `arm64 deb` 只匹配 arm64 的 deb 包）。
 
-- 域名白名单新增：
-  - `htone.feishu.cn`
-  - `htone.feishu-pre.cn`
+## 自动检测流程
 
-### 3. 应用图标
+`deploy`（不带参数）自动检测当前设备：
 
-替换安装目录下的图标文件（`icon.ico`、`app/icon.ico`、托盘图标等）为 HTone 图标。
+| 检测项 | 判断依据 | 结果 |
+|--------|----------|------|
+| CPU 架构 | `uname -m` | `x86_64` / `arm64` / `mips64el` |
+| 包管理器 | `apt-get`/`dpkg` → deb；`dnf`/`yum`/`rpm` → rpm | 对应安装包格式 |
+| 发行版 | `/etc/os-release` 的 `ID` | 仅日志提示 |
 
-### 4. 桌面快捷方式
+流程：
 
-- `Name` → `HTone`
-- `Name[zh_CN]` → `华通`
-- `Icon` → 指向 HTone 应用图标
+```
+检测本机架构 + 包环境
+    ↓
+读取已安装版本 + 查询官方最新版本
+    ↓
+已是最新 → 跳过后续操作（未完成华通化则仅补 apply）
+有新版 / 未安装 → 继续
+    ↓
+下载对应安装包（增量跳过 + md5 校验）
+    ↓
+安装（需 root）
+    ↓
+自动华通化（含配置备份）
+```
 
-## 支持场景
+## 华通化定制内容
 
-- ✅ **原生安装**（`.deb` / `.rpm`）
-- ✅ **Flatpak 安装**
-- ✅ **多实例共存检测**（自动发现并交互式选择）
-- ✅ **自动备份**（最多保留 10 份历史备份）
-- ✅ **恢复验证**（apply 后自动校验配置一致性）
-- ✅ **网络运行**（curl 一行命令，无需下载脚本）
-- ✅ **本地运行**（clone 项目后本地执行）
+1. **manifest.json**：`channel → htone`、`appIdName → Feishu-htone`、`isKA → true`、`userDataPath → LarkShell-ka-htone`、`oldDataDirectory → Lark-ka-htone`、`geo → cn`
+2. **lark_settings**：域名白名单新增 `htone.feishu.cn`、`htone.feishu-pre.cn`
+3. **桌面快捷方式**：`Name → HTone`、`Name[zh_CN] → 华通`、`Icon → 华通图标`（Exec / MimeType 保持不变）
+4. **应用图标**：替换安装目录内 `product_logo_*.png`（窗口/任务栏/托盘实际 logo）+ 生成多尺寸 `htone.ico`
 
-## 依赖要求
+## 图标定制
 
-### 网络运行
-- `curl`（用于下载图标资源，缺失时跳过图标替换）
+`Icon/` 目录放置：
 
-### 本地运行
-- `jq`（JSON 处理）
-- `ImageMagick`（`convert` 命令，用于生成 .ico 图标）
-- Bash ≥ 4.3
+```
+Icon/
+├── app_icon.png        # 应用图标（≥256×256，必需）
+└── tray_notice.png     # 托盘通知图标（可选）
+```
 
-## 适用版本
+- 图标缺失时自动跳过，不影响核心配置
+- 图标处理优先使用 ImageMagick（`convert`），其次 python3-PIL；两者皆无时自动安装依赖
+  （`imagemagick`，失败降级 `python3-pil`），安装仍失败则仅保留桌面图标 `htone.png`
+- 桌面快捷方式指向 `htone.png`，不覆盖系统原有图标文件，`restore` 可完整还原
 
-- 飞书版本 ≥ **7.60**（需要 `lark_settings` 文件）
-- Linux x86_64
+## 说明
 
-## 注意事项
+- 飞书版本要求 ≥ 7.60（需要 lark_settings 文件）
+- 安装目录默认 `/opt/bytedance/feishu`，可用 `--dir` 指定（如 Flatpak 安装路径）
+- `apply` 后需**重启飞书客户端**生效
+- 下载链接来自官方接口 `https://www.feishu.cn/api/package_info?platform=<ID>`，免登录可用，签名链接约 1 小时过期，请及时下载
+- mips64el 架构官方更新较慢（当前仍为 7.22.x），属正常现象
+- 备份目录 `/var/backups/feishu2htone/`，自动保留最近 10 份
 
-1. 执行 `apply` 后请**重启飞书客户端**以使配置生效
-2. 每次 `apply` 前会自动创建配置备份，可通过 `restore` 恢复
-3. 修改桌面图标时，如果已存在 `bytedance-feishu.desktop` 文件，会先备份后再修改
-4. **网络运行时**，图标文件从远程服务器下载；如果网络不通，图标替换将被跳过（不影响核心配置）
-5. **本地运行时**，确保项目内的 `Icon/` 目录包含三个 PNG 文件
+## 依赖
+
+| 功能 | 依赖 |
+|------|------|
+| 下载/查询 | `curl`，JSON 解析 `python3`（或 `jq`） |
+| 安装 | `apt-get`/`dpkg`（deb）、`dnf`/`yum`/`rpm`（rpm） |
+| 图标处理（缩放/ico） | ImageMagick `convert` 或 python3-PIL，任一可用即可；皆无时自动安装 |
+| md5 校验 | `md5sum`（可选，缺失时跳过校验） |

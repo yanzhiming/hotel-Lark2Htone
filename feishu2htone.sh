@@ -13,6 +13,7 @@
 #   - 每次 apply 前自动备份，支持 restore / cleanup / status
 #
 # 用法：
+#   curl -fsSL <脚本URL> | sudo bash      最短一键安装（无参数默认执行 deploy）
 #   sudo ./feishu2htone.sh deploy [过滤]    一键：自动检测本机架构/包管理器 → 下载对应版本 → 安装 → 华通化
 #   sudo ./feishu2htone.sh deploy all       全部 6 个平台：下载 + 安装 + 华通化
 #   ./feishu2htone.sh latest                查询各平台最新版本
@@ -46,7 +47,9 @@ if [[ -z "$SCRIPT_SRC" || ! -f "$SCRIPT_SRC" ]]; then
   if command -v git >/dev/null 2>&1; then
     REPO_DIR="$BASE_DIR/repo"
     if [[ ! -d "$REPO_DIR/Icon" ]]; then
-      (git clone --depth 1 "$REPO_URL" "$REPO_DIR" >/dev/null 2>&1) || rm -rf "$REPO_DIR"
+      # 部分克隆 + 稀疏检出（非 cone 模式）：仅拉取 Icon/ 目录，不下载仓库其他内容
+      (git clone --depth 1 --filter=blob:none --sparse "$REPO_URL" "$REPO_DIR" >/dev/null 2>&1 \
+        && git -C "$REPO_DIR" sparse-checkout set --no-cone 'Icon/' >/dev/null 2>&1) || rm -rf "$REPO_DIR"
     fi
     [[ -d "$REPO_DIR/Icon" ]] && ICON_DIR="$REPO_DIR/Icon"
   fi
@@ -928,6 +931,7 @@ cmd_update() {
 usage() {
   cat <<'EOF'
 用法：feishu2htone.sh <命令> [选项]
+（无参数时默认执行 deploy 一键部署）
 
 命令：
   deploy [平台过滤]    一键全流程（需 sudo）：自动检测本机架构与包管理器 → 下载对应版本 → 安装 → 华通化；已安装且已是最新版本则自动跳过
@@ -986,7 +990,8 @@ main() {
     cleanup)  cmd_cleanup ;;
     update)   cmd_update ;;
     deploy)   cmd_deploy "${args[@]}" ;;
-    ""|help|-h|--help) usage ;;
+    "")       cmd_deploy ;;     # 无参数默认执行一键部署（最短一键命令可用）
+    help|-h|--help) usage ;;
     *)        err "未知命令：$cmd"; usage; exit 1 ;;
   esac
 }

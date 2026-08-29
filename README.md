@@ -15,22 +15,27 @@
 
 ## 网络安装（推荐）
 
-一条命令完成，**不拉取整个项目**——使用部分克隆（`--filter=blob:none`）配合稀疏检出，
-只获取脚本与图标两个必要部分：
+脚本**无参数时默认执行 deploy**，因此最短形式只需一条命令：
+
+**方式一：git 短命令（CNB 直装，无需子命令）**
 
 ```bash
-git clone --depth 1 --filter=blob:none --sparse https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/feishu2htone \
-  && git -C /tmp/feishu2htone sparse-checkout add Icon \
-  && sudo bash /tmp/feishu2htone/feishu2htone.sh deploy
+git clone -q --depth 1 https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/f2h \
+  && sudo bash /tmp/f2h/feishu2htone.sh
+```
+
+**方式二：curl 管道（最短，需脚本托管在支持匿名 raw 的站点）**
+
+```bash
+curl -fsSL <脚本URL> | sudo bash
 ```
 
 说明：
 
-- 仅下载脚本 `feishu2htone.sh` 与图标目录 `Icon/`，仓库其余文件不拉取（`blob:none` 按需获取）
-- 网络模式下脚本会自动从仓库获取华通图标资源（`Icon/`），无需手动准备
-- 脚本同样兼容 `curl ... | sudo bash -s -- deploy` 管道执行
-  （cnb.cool 的 raw 文件需登录才能匿名访问；如需管道方式，可将脚本托管到支持匿名 raw 的站点，
-  例如你的服务器或 GitHub：`curl -fsSL <脚本URL> | sudo bash -s -- deploy`）
+- cnb.cool 的 raw 文件需登录才能匿名访问，因此方式二需要把 `feishu2htone.sh`
+  托管到支持匿名 raw 的站点（你的服务器 / GitHub / Gitee 等）
+- 网络模式下脚本会自动从仓库获取华通图标资源（稀疏部分克隆，仅拉取 `Icon/`，
+  不下载仓库其他内容），无需手动准备图标
 
 ## 本地使用
 

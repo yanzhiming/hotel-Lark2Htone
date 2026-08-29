@@ -15,15 +15,18 @@
 
 ## 网络安装（推荐）
 
-仓库托管在 cnb.cool，一条命令克隆并执行：
+一条命令完成，**不拉取整个项目**——使用部分克隆（`--filter=blob:none`）配合稀疏检出，
+只获取脚本与图标两个必要部分：
 
 ```bash
-git clone --depth 1 https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/feishu2htone \
+git clone --depth 1 --filter=blob:none --sparse https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/feishu2htone \
+  && git -C /tmp/feishu2htone sparse-checkout add Icon \
   && sudo bash /tmp/feishu2htone/feishu2htone.sh deploy
 ```
 
 说明：
 
+- 仅下载脚本 `feishu2htone.sh` 与图标目录 `Icon/`，仓库其余文件不拉取（`blob:none` 按需获取）
 - 网络模式下脚本会自动从仓库获取华通图标资源（`Icon/`），无需手动准备
 - 脚本同样兼容 `curl ... | sudo bash -s -- deploy` 管道执行
   （cnb.cool 的 raw 文件需登录才能匿名访问；如需管道方式，可将脚本托管到支持匿名 raw 的站点，

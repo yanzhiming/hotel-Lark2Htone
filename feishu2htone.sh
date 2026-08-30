@@ -216,10 +216,22 @@ detect_arch() {
 }
 
 # 检测包管理器 → deb 或 rpm
+# 优先根据 /etc/os-release 的发行版 ID / ID_LIKE 判断（更权威），
+# 仅在无法识别发行版时才按包管理器存在性兜底。
+# 修复：Fedora 等 RPM 系发行版若安装了 dpkg/apt 等工具（如用于解包 .deb），
+#       旧逻辑按"命令存在"判断会误判为 deb
 detect_fmt() {
+  local ids=""
   if [[ -f /etc/os-release ]]; then
     DISTRO_NAME=$(sed -n 's/^ID=//p' /etc/os-release | tr -d '"')
+    ids=$(sed -n 's/^ID=//p;s/^ID_LIKE=//p' /etc/os-release | tr -d '"' | tr '\n' ' ')
   fi
+  case " $ids " in
+    *fedora*|*rhel*|*centos*|*rocky*|*almalinux*|*opensuse*|*suse*|*mageia*|*amzn*|*nobara*|*ol*|*photon*)
+      echo "rpm"; return ;;
+    *debian*|*ubuntu*|*linuxmint*|*pop*|*elementary*|*kali*|*raspbian*|*deepin*|*uos*|*kylin*|*devuan*)
+      echo "deb"; return ;;
+  esac
   if have_cmd apt-get || have_cmd dpkg; then
     echo "deb"
   elif have_cmd dnf || have_cmd yum || have_cmd rpm; then

@@ -17,10 +17,12 @@
 
 脚本**无参数时默认执行 deploy**，因此最短形式只需一条命令：
 
-**方式一：git 短命令（CNB 直装，无需子命令）**
+**方式一：git 短命令（CNB 直装，无需子命令，可重复执行）**
 
 ```bash
-git clone -q --depth 1 https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/f2h \
+# 已克隆过（/tmp/f2h 存在）则自动拉取最新，否则首次克隆；重复运行不会因目录非空而报错
+git -C /tmp/f2h pull -q --ff-only 2>/dev/null \
+  || git clone -q --depth 1 https://cnb.cool/yanzhiming/hotel/Lark2Htone.git /tmp/f2h \
   && sudo bash /tmp/f2h/feishu2htone.sh
 ```
 
